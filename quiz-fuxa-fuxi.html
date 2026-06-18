@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuxa · Fuxi — quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..900&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --soil:#241a10; --clay:#7a4a23; --clay-light:#a86a3a;
+    --leaf:#5d7a3f; --leaf-light:#8fa86b; --gold:#d99a2b;
+    --terracotta:#c1442e; --sand:#efe2c2; --card:#fbf4e3; --ink:#2a2018;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    min-height:100vh; background:var(--sand); color:var(--ink);
+    font-family:'Work Sans',sans-serif; -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .furrows{
+    position:fixed; left:0; right:0; bottom:0; height:46px;
+    background:repeating-linear-gradient(-8deg,var(--clay) 0 10px,var(--clay-light) 10px 20px);
+    border-top:3px solid var(--soil); z-index:0;
+  }
+  .stage{
+    position:relative; z-index:1; max-width:520px; margin:0 auto;
+    min-height:100vh; padding:24px 18px 80px;
+    display:flex; flex-direction:column; justify-content:center;
+  }
+  .card{
+    background:var(--card); border-radius:22px; padding:24px 20px;
+    border:1px solid rgba(36,26,16,.08);
+    box-shadow:0 20px 44px -26px rgba(36,26,16,.55);
+  }
+  h1{
+    font-family:'Fraunces',serif; font-weight:700; font-size:clamp(28px,8vw,36px);
+    margin:0 0 6px; color:var(--soil); line-height:1.05; text-align:center;
+  }
+  .sub{ font-size:14.5px; color:#5a4a35; line-height:1.5; text-align:center; margin:0; }
+  .memo{
+    margin:16px 0 4px; background:rgba(93,122,63,.10); border:1px solid rgba(93,122,63,.25);
+    border-radius:14px; padding:12px 14px; font-size:14px; line-height:1.6;
+  }
+  .memo b{ font-family:'JetBrains Mono',monospace; color:var(--terracotta); }
+  .goal{
+    text-align:center; font-weight:700; color:var(--clay); margin:14px 0 18px; font-size:15px;
+  }
+  .field{ display:flex; gap:5px; justify-content:center; flex-wrap:wrap; margin-bottom:14px; }
+  .sprout{ width:22px; height:31px; }
+  .sprout svg{ width:100%; height:100%; display:block; }
+  .stem{ transform-origin:50% 100%; transition:transform .4s ease; }
+  .leaf{ transition:fill .3s ease, opacity .3s ease; fill:#5d7a3f; }
+  .sprout.correct .stem{ transform:translateY(-22px) rotate(8deg); }
+  .sprout.correct .leaf{ fill:var(--gold); }
+  .sprout.wrong .leaf{ fill:#a59175; opacity:.5; }
+  .sprout.wrong .stem{ transform:rotate(30deg); }
+  .sprout.current .leaf{ fill:var(--leaf-light); }
+
+  .btn{
+    appearance:none; border:none; cursor:pointer; width:100%;
+    font-family:'Work Sans',sans-serif; font-weight:700; font-size:15.5px;
+    color:#fff7ea; background:var(--leaf); padding:14px; border-radius:999px;
+    box-shadow:0 12px 24px -12px rgba(93,122,63,.65);
+    transition:transform .15s, background .15s; margin-top:10px;
+  }
+  .btn:hover{ background:#4d6633; }
+  .btn:active{ transform:scale(.96); }
+  .btn:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+  .btn.ghost{ background:transparent; color:var(--clay); box-shadow:none; border:1.5px solid var(--clay); }
+  .btn.ghost:hover{ background:rgba(122,74,35,.08); }
+  .btn[disabled]{ opacity:.45; cursor:default; }
+
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace; font-size:11.5px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--clay); font-weight:700; text-align:center; margin-bottom:6px;
+  }
+  .prompt{
+    font-family:'Fraunces',serif; font-weight:600; font-size:20px; line-height:1.32;
+    text-align:center; color:var(--soil); margin:0 0 6px;
+  }
+  .prompt .word, .sentence .blank-fixed{
+    font-family:'JetBrains Mono',monospace; color:var(--terracotta); font-weight:700;
+  }
+  .frhint{ text-align:center; font-size:13.5px; color:#7a6a55; margin-bottom:16px; }
+
+  .hintbox{
+    background:rgba(217,154,43,.14); border:1px solid rgba(217,154,43,.4);
+    border-radius:12px; padding:10px 13px; font-size:13.5px; margin-bottom:14px; color:#6b4a12;
+  }
+
+  .opts{ display:flex; flex-direction:column; gap:10px; margin-bottom:6px; }
+  .opt{
+    font-family:'JetBrains Mono',monospace; font-weight:700; font-size:16px;
+    background:#fff; border:2px solid #e3d6b8; color:var(--ink);
+    border-radius:14px; padding:14px; cursor:pointer;
+    transition:border-color .15s,background .15s,transform .1s;
+  }
+  .opt.choice-style{ font-family:'Work Sans',sans-serif; font-weight:600; font-size:15.5px; text-align:left; }
+  .opt:active{ transform:scale(.97); }
+  .opt:focus-visible{ outline:3px solid var(--gold); outline-offset:1px; }
+  .opt.selected{ border-color:var(--clay); background:rgba(122,74,35,.08); }
+  .opt.ok{ background:rgba(93,122,63,.16); border-color:var(--leaf); }
+  .opt.no{ background:rgba(193,68,46,.10); border-color:var(--terracotta); }
+  .opt[disabled]{ cursor:default; }
+
+  .dual{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:10px; }
+  .dual .grp{ display:flex; flex-direction:column; gap:6px; align-items:center; }
+  .dual .grp-label{ font-size:11px; color:#7a6a55; font-family:'JetBrains Mono',monospace; }
+  .dual .opt{ padding:10px 14px; font-size:14.5px; min-width:84px; text-align:center; }
+
+  textarea{
+    width:100%; font-family:'Work Sans',sans-serif; font-size:14px; border-radius:12px;
+    border:1.5px solid #e3d6b8; padding:10px 12px; resize:none; background:#fff; margin-bottom:6px;
+  }
+  textarea:focus-visible{ outline:3px solid var(--gold); outline-offset:1px; }
+  .opt-label{ font-size:12.5px; color:#7a6a55; margin:2px 0 6px; }
+
+  input[type=text]{
+    width:100%; font-family:'JetBrains Mono',monospace; font-size:16px; border-radius:12px;
+    border:1.5px solid #e3d6b8; padding:13px 14px; background:#fff; margin-bottom:6px;
+  }
+  input[type=text]:focus-visible{ outline:3px solid var(--gold); outline-offset:1px; }
+
+  .feedback{
+    margin-top:10px; padding:13px 15px; border-radius:12px; font-size:14px; line-height:1.55;
+    display:none;
+  }
+  .feedback.show{ display:block; }
+  .feedback.ok{ background:rgba(93,122,63,.14); color:#3a4d27; }
+  .feedback.no{ background:rgba(193,68,46,.10); color:#7d2c1d; }
+  .feedback .ans{ font-family:'JetBrains Mono',monospace; font-weight:700; }
+  .feedback .scoreline{ display:block; margin-top:6px; font-family:'JetBrains Mono',monospace; font-size:12.5px; color:#5a4a35; }
+
+  .tier{
+    font-family:'Fraunces',serif; font-weight:700; font-size:21px; text-align:center; color:var(--soil); margin-top:4px;
+  }
+  .score{ font-family:'Fraunces',serif; font-weight:800; font-size:60px; color:var(--soil); text-align:center; margin:4px 0 2px; }
+  .score span{ font-size:26px; color:#a89a82; font-weight:600; }
+  .recap{ margin-top:16px; border-top:1px dashed #cdb98e; padding-top:12px; font-size:14px; line-height:1.6; text-align:center; color:#4a3a28; }
+  .recap b{ font-family:'JetBrains Mono',monospace; color:var(--terracotta); }
+
+  #intro, #end, #miniend{ display:flex; }
+  #quiz, #mini{ display:none; }
+  .screen{ display:flex; flex-direction:column; }
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important;} }
+</style>
+</head>
+<body>
+<div class="furrows" aria-hidden="true"></div>
+<div class="stage">
+
+  <!-- INTRO -->
+  <div class="card screen" id="intro">
+    <h1>Fuxa · Fuxi</h1>
+    <p class="sub">Salut 🌱 ! Prêt(e) à percer le secret de ces deux verbes nêlêmwa-nixumwak ? On y va en douceur, niveau par niveau.</p>
+    <div class="memo">
+      <b>fuxa</b> = sans objet, ou objet indéfini.<br>
+      <b>fuxi</b> = objet défini (précis).
+    </div>
+    <div class="goal">🎯 Objectif : 15/15 !</div>
+    <div class="field" id="field-intro"></div>
+    <button class="btn" id="start-btn">Commencer</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="card screen" id="quiz">
+    <div class="field" id="field-quiz"></div>
+    <div class="eyebrow" id="level-label"></div>
+    <div id="hintbox" class="hintbox" style="display:none;"></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="frhint" id="frhint"></div>
+    <div id="answer-area"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="btn" id="next-btn" style="display:none;">Continuer</button>
+  </div>
+
+  <!-- END -->
+  <div class="card screen" id="end">
+    <div class="tier" id="tier"></div>
+    <div class="score"><span id="score-num">0</span><span> / 15</span></div>
+    <div class="field" id="field-end" style="justify-content:center;"></div>
+    <div class="recap">
+      À retenir : <b>fuxa</b> = intransitif ou objet indéfini · <b>fuxi</b> = objet défini.
+    </div>
+    <button class="btn" id="mini-btn">Faire le mini-défi de révision (5 questions) 🌾</button>
+    <button class="btn ghost" id="restart-btn">Recommencer depuis le début</button>
+  </div>
+
+  <!-- MINI CHALLENGE -->
+  <div class="card screen" id="mini">
+    <div class="field" id="field-mini"></div>
+    <div class="eyebrow">Mini-défi de révision</div>
+    <div class="prompt" id="mini-prompt"></div>
+    <div class="frhint" id="mini-frhint"></div>
+    <div id="mini-answer-area"></div>
+    <div class="feedback" id="mini-feedback"></div>
+    <button class="btn" id="mini-next-btn" style="display:none;">Continuer</button>
+  </div>
+
+  <!-- MINI END -->
+  <div class="card screen" id="miniend">
+    <div class="tier">Mini-défi terminé 🌾</div>
+    <div class="score"><span id="mini-score-num">0</span><span> / 5</span></div>
+    <p class="sub" id="mini-message"></p>
+    <button class="btn ghost" id="restart-btn-2">Recommencer depuis le début</button>
+  </div>
+
+</div>
+
+<script>
+const Q = [
+  // Niveau 1 — comprendre le sens (choice)
+  {level:'Niveau 1 · comprendre le sens', type:'choice',
+   prompt:'Que signifie « hla fuxa mido » ?',
+   options:['Ils plantent des taros','Ils arrachent des taros','Ils mangent des taros'], correct:1,
+   explain:'« fuxa » = arracher des plantes ; ici, sans préciser combien de taros.'},
+  {level:'Niveau 1 · comprendre le sens', type:'choice',
+   prompt:'Quelle traduction anglaise correspond à « fuxa » ?',
+   options:['pull up','push down','cut'], correct:0,
+   explain:'« fuxa » se traduit aussi par pull up, uproot, take off, appear suddenly.'},
+  {level:'Niveau 1 · comprendre le sens', type:'choice',
+   prompt:'« na xu oome me fuxa dan xa tabö kot » évoque plutôt…',
+   options:['un repas en famille','le vent et les nuages qui surgissent avant la pluie','la récolte des ignames'], correct:1,
+   explain:'« fuxa » peut aussi vouloir dire « surgir » — ici pour le vent et les nuages, juste avant la pluie.'},
+  {level:'Niveau 1 · comprendre le sens', type:'choice',
+   prompt:'« i u fuxi hî mweenga-n » signifie :',
+   options:['Il met son chapeau','Il enlève son chapeau','Il achète un chapeau'], correct:1,
+   explain:'« fuxi » = enlever/retirer un objet précis : ici, son chapeau.'},
+  {level:'Niveau 1 · comprendre le sens', type:'choice',
+   prompt:'Lequel de ces sens NE correspond PAS à « fuxa » ?',
+   options:['arracher des plantes','surgir (nuages)','construire une maison'], correct:2,
+   explain:'« fuxa » ne signifie jamais « construire » — seulement arracher, surgir, enlever.'},
+
+  // Niveau 2 — choisir fuxa ou fuxi (fill + justification)
+  {level:'Niveau 2 · fuxa ou fuxi ?', type:'fill', justify:true,
+   sentence:'hla ___ mido', frHint:'« Ils arrachent des taros » (en général).',
+   options:['fuxa','fuxi'], correct:0,
+   explain:'Objet indéfini (on ne précise pas combien) → fuxa.'},
+  {level:'Niveau 2 · fuxa ou fuxi ?', type:'fill', justify:true,
+   sentence:'hla ___ mido xe wagan', frHint:'« Elles ont arraché trois taros. »',
+   options:['fuxi','fuxa'], correct:0,
+   explain:'Objet défini, précis (trois taros) → fuxi.'},
+  {level:'Niveau 2 · fuxa ou fuxi ?', type:'fill', justify:true,
+   sentence:'co oda ___ bolaa !', frHint:'« Monte arracher des bananiers ! »',
+   options:['fuxa','fuxi'], correct:0,
+   explain:'« des bananiers » en général, objet indéfini → fuxa.'},
+  {level:'Niveau 2 · fuxa ou fuxi ?', type:'fill', justify:true,
+   sentence:'i u ___ hî mweenga-n', frHint:'« Il enlève son chapeau. »',
+   options:['fuxi','fuxa'], correct:0,
+   explain:'« son chapeau » est un objet précis → fuxi.'},
+  {level:'Niveau 2 · fuxa ou fuxi ?', type:'fill', justify:true,
+   sentence:'co ___ !', frHint:'« Arrache-le ! »',
+   options:['fuxi','fuxa'], correct:0,
+   explain:'« -le » renvoie à un objet précis déjà identifié → fuxi.'},
+
+  // Niveau 3 — traduire FR -> langue (texte libre)
+  {level:'Niveau 3 · traduire', type:'translate',
+   prompt:'Traduis : « Ils arrachent des taros. »',
+   expected:['hla','fuxa','mido'], display:'hla fuxa mido',
+   explain:'Objet indéfini → fuxa.'},
+  {level:'Niveau 3 · traduire', type:'translate',
+   prompt:'Traduis : « Arrache-le ! »',
+   expected:['co','fuxi'], display:'co fuxi!',
+   explain:'Objet précis (« -le ») → fuxi, à l’impératif avec co.'},
+  {level:'Niveau 3 · traduire', type:'translate',
+   prompt:'Traduis : « Monte arracher des bananiers ! »',
+   expected:['co','oda','fuxa','bolaa'], display:'co oda fuxa bolaa!',
+   explain:'« des bananiers » en général → fuxa.'},
+
+  // Niveau 4 — défi final
+  {level:'Niveau 4 · défi final', type:'fill', justify:false,
+   sentence:'na xu oome me ___ dan xa tabö kot', frHint:'« Le vent et les nuages surgissent, et il pleut. »',
+   options:['fuxa','fuxi'], correct:0,
+   explain:'« fuxa » au sens de « surgir » — verbe intransitif ici.'},
+  {level:'Niveau 4 · défi final', type:'fill2',
+   sentence:'hla ___ mido xe wagan, i u ___ hî mweenga-n',
+   frHint:'« Elles ont arraché trois taros ; il enlève son chapeau. »',
+   blanks:[{options:['fuxi','fuxa'],correct:0},{options:['fuxi','fuxa'],correct:0}],
+   explain:'Les deux objets sont précis (trois taros ; son chapeau) → fuxi dans les deux cas.'}
+];
+
+const MINI = [
+  {sentence:'hla ___ mido', options:['fuxa','fuxi'], correct:0, explain:'objet indéfini → fuxa'},
+  {sentence:'co ___ !', options:['fuxi','fuxa'], correct:0, explain:'objet précis (« -le ») → fuxi'},
+  {sentence:'i u ___ hî mweenga-n', options:['fuxi','fuxa'], correct:0, explain:'« son chapeau », précis → fuxi'},
+  {sentence:'co oda ___ bolaa !', options:['fuxa','fuxi'], correct:0, explain:'« des bananiers », indéfini → fuxa'},
+  {sentence:'na xu oome me ___ dan xa tabö kot', options:['fuxa','fuxi'], correct:0, explain:'« surgir », intransitif → fuxa'}
+];
+
+let i = 0, score = 0, wrongStreak = 0;
+const results = [];
+let miniI = 0, miniScore = 0;
+const miniResults = [];
+
+function sproutSVG(){
+  return `<svg viewBox="0 0 30 42">
+    <ellipse cx="15" cy="37" rx="14" ry="5" fill="#7a4a23"/>
+    <g class="stem">
+      <rect x="13.5" y="14" width="3" height="22" rx="1.5" class="leaf"/>
+      <ellipse cx="8" cy="14" rx="8" ry="5" class="leaf" transform="rotate(-20 8 14)"/>
+      <ellipse cx="22" cy="14" rx="8" ry="5" class="leaf" transform="rotate(20 22 14)"/>
+    </g>
+  </svg>`;
+}
+function renderField(id, list, idx, res, withState){
+  document.getElementById(id).innerHTML = list.map((_,n)=>{
+    let c = 'sprout';
+    if(withState){
+      if(n===idx) c+=' current';
+      else if(res[n]===true) c+=' correct';
+      else if(res[n]===false) c+=' wrong';
+    }
+    return `<div class="${c}">${sproutSVG()}</div>`;
+  }).join('');
+}
+
+function fmtSentence(s){
+  return s.replace('___', '<span class="blank-fixed">＿＿＿</span>');
+}
+
+/* ---------- MAIN QUIZ ---------- */
+
+function startQuiz(){
+  document.getElementById('intro').style.display = 'none';
+  document.getElementById('quiz').style.display = 'flex';
+  renderQuestion();
+}
+
+function renderQuestion(){
+  const q = Q[i];
+  document.getElementById('level-label').textContent = q.level;
+  renderField('field-quiz', Q, i, results, true);
+
+  const hintbox = document.getElementById('hintbox');
+  if(wrongStreak >= 3){
+    hintbox.style.display='block';
+    hintbox.textContent = '💡 Indice fort : objet indéfini → fuxa ; objet défini, précis → fuxi.';
+  } else if(wrongStreak === 2){
+    hintbox.style.display='block';
+    hintbox.textContent = '💡 Indice : l’objet est-il précisé (combien, lequel) ou pas ?';
+  } else {
+    hintbox.style.display='none';
+  }
+
+  document.getElementById('frhint').textContent = q.frHint || '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').innerHTML = '';
+  document.getElementById('next-btn').style.display = 'none';
+
+  const area = document.getElementById('answer-area');
+  area.innerHTML = '';
+
+  if(q.type === 'choice'){
+    document.getElementById('prompt').innerHTML = q.prompt;
+    const wrap = document.createElement('div'); wrap.className='opts';
+    q.options.forEach((label, idx)=>{
+      const b = document.createElement('button');
+      b.className='opt choice-style'; b.textContent = label;
+      b.onclick = ()=>revealChoice(idx, b);
+      wrap.appendChild(b);
+    });
+    area.appendChild(wrap);
+  }
+
+  if(q.type === 'fill'){
+    document.getElementById('prompt').innerHTML = fmtSentence(q.sentence);
+    const wrap = document.createElement('div'); wrap.className='opts';
+    q.options.forEach((label, idx)=>{
+      const b = document.createElement('button');
+      b.className='opt'; b.textContent = label;
+      b.onclick = ()=>selectFill(idx, b, q);
+      wrap.appendChild(b);
+    });
+    area.appendChild(wrap);
+    if(q.justify){
+      const lbl = document.createElement('div'); lbl.className='opt-label'; lbl.textContent='Pourquoi ce choix ? (facultatif)';
+      const ta = document.createElement('textarea'); ta.id='justify-ta'; ta.rows=2; ta.placeholder='Parce que l’objet est…';
+      area.appendChild(lbl); area.appendChild(ta);
+    }
+    const validate = document.createElement('button');
+    validate.className='btn'; validate.id='validate-btn'; validate.textContent='Valider';
+    validate.disabled = true;
+    validate.onclick = ()=>revealFill(q);
+    area.appendChild(validate);
+  }
+
+  if(q.type === 'fill2'){
+    document.getElementById('prompt').innerHTML = q.sentence.replace(/___/g, '<span class="blank-fixed">＿＿＿</span>');
+    const dual = document.createElement('div'); dual.className='dual';
+    q.blanks.forEach((blank, bIdx)=>{
+      const grp = document.createElement('div'); grp.className='grp';
+      const label = document.createElement('div'); label.className='grp-label'; label.textContent='trou '+(bIdx+1);
+      grp.appendChild(label);
+      blank.options.forEach((label2, idx)=>{
+        const b = document.createElement('button');
+        b.className='opt'; b.textContent = label2;
+        b.onclick = ()=>selectDual(bIdx, idx, b);
+        grp.appendChild(b);
+      });
+      dual.appendChild(grp);
+    });
+    area.appendChild(dual);
+    const validate = document.createElement('button');
+    validate.className='btn'; validate.id='validate-btn2'; validate.textContent='Valider';
+    validate.disabled = true;
+    validate.onclick = ()=>revealFill2(q);
+    area.appendChild(validate);
+  }
+
+  if(q.type === 'translate'){
+    document.getElementById('prompt').innerHTML = q.prompt;
+    const inp = document.createElement('input');
+    inp.type='text'; inp.id='translate-input'; inp.placeholder='Écris ta réponse…';
+    area.appendChild(inp);
+    const validate = document.createElement('button');
+    validate.className='btn'; validate.textContent='Valider';
+    validate.onclick = ()=>revealTranslate(q, inp.value);
+    area.appendChild(validate);
+  }
+}
+
+function lockAnswerArea(){
+  document.querySelectorAll('#answer-area button').forEach(b=>b.disabled=true);
+  const inp = document.getElementById('translate-input');
+  if(inp) inp.disabled = true;
+}
+
+function finishQuestion(correct, answerLabel, explain){
+  results[i] = correct;
+  if(correct){ score++; wrongStreak = 0; } else { wrongStreak++; }
+  renderField('field-quiz', Q, i, results, true);
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback show ' + (correct ? 'ok' : 'no');
+  fb.innerHTML = (correct ? '✓ Bravo, c’est ça ! ' : '✗ Pas tout à fait. La bonne réponse : <span class="ans">' + answerLabel + '</span>. ')
+    + explain + '<span class="scoreline">Score : ' + score + '/15</span>';
+
+  document.getElementById('next-btn').style.display = 'block';
+  document.getElementById('next-btn').textContent = (i === Q.length-1) ? 'Voir mon résultat' : 'Continuer';
+}
+
+function revealChoice(idx, btn){
+  const q = Q[i];
+  document.querySelectorAll('#answer-area .opt').forEach((b,n)=>{
+    b.disabled = true;
+    if(n === q.correct) b.classList.add('ok');
+    else if(n === idx) b.classList.add('no');
+  });
+  finishQuestion(idx === q.correct, q.options[q.correct], q.explain);
+}
+
+let pendingFillIdx = null;
+function selectFill(idx, btn, q){
+  document.querySelectorAll('#answer-area .opt').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  pendingFillIdx = idx;
+  const v = document.getElementById('validate-btn');
+  if(v) v.disabled = false;
+}
+function revealFill(q){
+  const idx = pendingFillIdx;
+  document.querySelectorAll('#answer-area .opt').forEach((b,n)=>{
+    b.disabled = true;
+    if(n === q.correct) b.classList.add('ok');
+    else if(n === idx) b.classList.add('no');
+  });
+  const vb = document.getElementById('validate-btn'); if(vb) vb.disabled = true;
+  const ta = document.getElementById('justify-ta'); if(ta) ta.disabled = true;
+  finishQuestion(idx === q.correct, q.options[q.correct], q.explain);
+  pendingFillIdx = null;
+}
+
+let dualChoice = [null, null];
+function selectDual(bIdx, idx, btn){
+  const grp = btn.parentElement;
+  grp.querySelectorAll('.opt').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  dualChoice[bIdx] = idx;
+  const ready = dualChoice[0] !== null && dualChoice[1] !== null;
+  const v = document.getElementById('validate-btn2');
+  if(v) v.disabled = !ready;
+}
+function revealFill2(q){
+  const ok = dualChoice[0] === q.blanks[0].correct && dualChoice[1] === q.blanks[1].correct;
+  document.querySelectorAll('#answer-area .grp').forEach((grp, gi)=>{
+    grp.querySelectorAll('.opt').forEach((b,n)=>{
+      b.disabled = true;
+      if(n === q.blanks[gi].correct) b.classList.add('ok');
+      else if(n === dualChoice[gi]) b.classList.add('no');
+    });
+  });
+  const vb = document.getElementById('validate-btn2'); if(vb) vb.disabled = true;
+  const ans = q.blanks.map(b=>b.options[b.correct]).join(' / ');
+  finishQuestion(ok, ans, q.explain);
+  dualChoice = [null, null];
+}
+
+function normalize(s){
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,'').trim();
+}
+function revealTranslate(q, raw){
+  const norm = ' ' + normalize(raw) + ' ';
+  const ok = q.expected.every(tok => norm.includes(' '+tok+' '));
+  lockAnswerArea();
+  finishQuestion(ok, q.display, q.explain);
+}
+
+document.getElementById('next-btn').addEventListener('click', ()=>{
+  if(i < Q.length - 1){ i++; renderQuestion(); }
+  else { showEnd(); }
+});
+
+function showEnd(){
+  document.getElementById('quiz').style.display='none';
+  document.getElementById('end').style.display='flex';
+  document.getElementById('score-num').textContent = score;
+  renderField('field-end', Q, i, results, true);
+  let msg;
+  if(score === 15) msg = 'Expert de fuxa et fuxi !';
+  else if(score >= 12) msg = 'Très bon niveau !';
+  else if(score >= 8) msg = 'Bon travail, encore un peu d’entraînement.';
+  else msg = 'Continue, tu progresses !';
+  document.getElementById('tier').textContent = msg;
+}
+
+document.getElementById('start-btn').addEventListener('click', startQuiz);
+
+function resetAll(){
+  i=0; score=0; wrongStreak=0; results.length=0;
+  miniI=0; miniScore=0; miniResults.length=0;
+  document.getElementById('end').style.display='none';
+  document.getElementById('miniend').style.display='none';
+  document.getElementById('quiz').style.display='none';
+  document.getElementById('mini').style.display='none';
+  document.getElementById('intro').style.display='flex';
+}
+document.getElementById('restart-btn').addEventListener('click', resetAll);
+document.getElementById('restart-btn-2').addEventListener('click', resetAll);
+
+/* ---------- MINI CHALLENGE ---------- */
+
+document.getElementById('mini-btn').addEventListener('click', ()=>{
+  document.getElementById('end').style.display='none';
+  document.getElementById('mini').style.display='flex';
+  renderMini();
+});
+
+function renderMini(){
+  const q = MINI[miniI];
+  renderField('field-mini', MINI, miniI, miniResults, true);
+  document.getElementById('mini-prompt').innerHTML = fmtSentence(q.sentence);
+  document.getElementById('mini-frhint').textContent = '';
+  document.getElementById('mini-feedback').className = 'feedback';
+  document.getElementById('mini-feedback').innerHTML = '';
+  document.getElementById('mini-next-btn').style.display = 'none';
+
+  const area = document.getElementById('mini-answer-area');
+  area.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className='opts';
+  q.options.forEach((label, idx)=>{
+    const b = document.createElement('button');
+    b.className='opt'; b.textContent = label;
+    b.onclick = ()=>revealMini(idx, b, q);
+    wrap.appendChild(b);
+  });
+  area.appendChild(wrap);
+}
+
+function revealMini(idx, btn, q){
+  document.querySelectorAll('#mini-answer-area .opt').forEach((b,n)=>{
+    b.disabled = true;
+    if(n === q.correct) b.classList.add('ok');
+    else if(n === idx) b.classList.add('no');
+  });
+  const ok = idx === q.correct;
+  miniResults[miniI] = ok;
+  if(ok) miniScore++;
+  renderField('field-mini', MINI, miniI, miniResults, true);
+
+  const fb = document.getElementById('mini-feedback');
+  fb.className = 'feedback show ' + (ok ? 'ok' : 'no');
+  fb.innerHTML = (ok ? '✓ Exact ! ' : '✗ La bonne réponse : <span class="ans">'+q.options[q.correct]+'</span>. ') + q.explain;
+
+  document.getElementById('mini-next-btn').style.display = 'block';
+  document.getElementById('mini-next-btn').textContent = (miniI === MINI.length-1) ? 'Voir mon score' : 'Continuer';
+}
+
+document.getElementById('mini-next-btn').addEventListener('click', ()=>{
+  if(miniI < MINI.length - 1){ miniI++; renderMini(); }
+  else {
+    document.getElementById('mini').style.display='none';
+    document.getElementById('miniend').style.display='flex';
+    document.getElementById('mini-score-num').textContent = miniScore;
+    document.getElementById('mini-message').textContent =
+      miniScore === 5 ? 'Parfait, fuxa et fuxi n’ont plus de secret pour toi ! 🌾'
+      : miniScore >= 3 ? 'Bien joué, tu progresses bien !'
+      : 'Continue à pratiquer, c’est en cours d’assimilation !';
+  }
+});
+
+renderField('field-intro', Q, -1, results, false);
+</script>
+</body>
+</html>
